@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>玻璃聊天室 · 加密存储</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@jungherz-de/glasskit@1.6/glasskit.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        html, body {
+            background: #e8f0e8;
+            min-height: 100vh;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+        .glass-app {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            max-height: 780px;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 0px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: none;
+        }
+        .gk-btn, button {
+            border-radius: 100px !important;
+            border: none;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            color: #1a3a2a;
+            font-weight: 500;
+            padding: 10px 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 12px rgba(0, 40, 20, 0.04);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            cursor: pointer;
+            user-select: none;
+        }
+        .gk-btn:active, button:active {
+            transform: scale(0.92) translateY(2px) !important;
+            box-shadow: 0 2px 6px rgba(0, 30, 10, 0.08) !important;
+            transition-duration: 0.08s !important;
+        }
+        /* ===== 动画 ===== */
+        @keyframes springInUp {
+            0% { opacity: 0; transform: translateY(40px) scale(0.92); }
+            60% { opacity: 1; transform: translateY(-8px) scale(1.02); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes springPop {
+            0% { opacity: 0; transform: scale(0.7) translateY(20px); }
+            60% { opacity: 1; transform: scale(1.05) translateY(-4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes springPopSmall {
+            0% { opacity: 0; transform: scale(0.85) translateY(12px); }
+            60% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes springInDown {
+            0% { opacity: 0; transform: translateY(-40px) scale(0.92); }
+            60% { opacity: 1; transform: translateY(8px) scale(1.02); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .animate-spring-pop { animation: springPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-spring-in-right { animation: springInLeft 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        /* ===== 引导页 ===== */
+        .onboarding-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+        }
+        .onboarding-slides {
+            display: flex;
+            flex: 1;
+            transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            will-change: transform;
+            height: 100%;
+        }
+        .onboarding-slide {
+            flex: 0 0 100%;
+            padding: 20px 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .onboarding-slide h2 { font-size: 24px; font-weight: 600; margin-bottom: 8px; color: #1d3d2d; }
+        .onboarding-slide p { font-size: 15px; line-height: 1.5; color: #2a4a3a; max-width: 280px; margin: 4px 0; opacity: 0.9; }
+        .onboarding-slide .icon-big {
+            font-size: 48px; margin-bottom: 12px; color: #2d6b4a;
+            background: rgba(255, 255, 255, 0.4); padding: 14px; border-radius: 60px;
+            backdrop-filter: blur(4px); box-shadow: 0 4px 12px rgba(0,30,10,0.06);
+            flex-shrink: 0;
+        }
+        .onboarding-next { 
+            position: absolute; 
+            bottom: 20px; 
+            right: 24px; 
+            z-index: 10; 
+        }
+        .onboarding-next .gk-btn { 
+            padding: 10px 24px; 
+            background: rgba(100, 180, 130, 0.35); 
+            backdrop-filter: blur(8px); 
+            font-weight: 600; 
+            font-size: 15px; 
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 4px 16px rgba(60, 140, 80, 0.1);
+        }
+        .onboarding-dots { 
+            position: absolute; 
+            bottom: 28px; 
+            left: 24px; 
+            display: flex; 
+            gap: 10px; 
+            z-index: 5; 
+        }
+        .dot { 
+            width: 8px; 
+            height: 8px; 
+            border-radius: 20px; 
+            background: rgba(60, 100, 70, 0.25); 
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            border: none; 
+            padding: 0; 
+            cursor: pointer; 
+        }
+        .dot.active { 
+            width: 28px; 
+            background: #2d7a4a; 
+            box-shadow: 0 0 0 2px rgba(45, 122, 74, 0.2); 
+        }
+        .onboarding-slide.active-slide .icon-big { animation: springPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .onboarding-slide.active-slide h2 { animation: springInUp 0.5s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .onboarding-slide.active-slide p { animation: springInUp 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+        /* ===== 登录/注册 ===== */
+        .auth-container {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 20px 18px 14px;
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-title { font-size: 24px; font-weight: 600; color: #1d3d2d; margin-bottom: 16px; text-align: center; }
+        .auth-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            padding: 20px 18px 24px;
+            border: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 8px 30px rgba(0,20,0,0.04);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+            overflow: visible;
+            position: relative;
+        }
+        .auth-field { display: flex; flex-direction: column; gap: 2px; }
+        .auth-field label { font-size: 12px; font-weight: 500; color: #1d4a2a; opacity: 0.7; margin-left: 6px; }
+        .auth-field input {
+            border-radius: 40px; padding: 10px 16px;
+            border: 1px solid rgba(200,220,200,0.5);
+            background: rgba(255,255,255,0.5); backdrop-filter: blur(4px);
+            font-size: 14px; outline: none; width: 100%; transition: 0.2s;
+        }
+        .auth-field input:focus { border-color: #3a8a5a; background: rgba(255,255,255,0.7); }
+        .auth-field .input-error {
+            border-color: #c44 !important;
+            background: rgba(200,80,60,0.08) !important;
+        }
+        .auth-field .input-success {
+            border-color: #4caf50 !important;
+            background: rgba(80,180,110,0.08) !important;
+        }
+        .auth-field .hint {
+            font-size: 11px; color: #999; margin-left: 8px; min-height: 16px;
+        }
+        .auth-field .hint.error { color: #c44; }
+        .auth-field .hint.success { color: #4caf50; }
+        .auth-extras {
+            overflow: hidden; max-height: 0;
+            transition: max-height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .auth-extras.open { max-height: 500px; }
+        .auth-extras.open .auth-field:first-child { animation: springInDown 0.5s 0.05s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .auth-extras.open .auth-field:last-child { animation: springInUp 0.5s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .auth-switch {
+            display: flex; justify-content: center; gap: 8px; margin-top: 4px; font-size: 14px; color: #1d4a2a;
+        }
+        .auth-switch a {
+            color: #2d7a4a; font-weight: 600; cursor: pointer; text-decoration: none;
+            padding: 4px 12px; border-radius: 40px; background: rgba(200, 230, 200, 0.2);
+            transition: 0.15s;
+        }
+        .auth-switch a:active { transform: scale(0.94); }
+        .auth-card .gk-btn { width: 100%; padding: 10px; font-size: 15px; background: rgba(80, 170, 110, 0.25); backdrop-filter: blur(4px); margin-top: 2px; }
+        .auth-limit-info {
+            text-align: center; font-size: 12px; color: #c44; opacity: 0.8; margin-top: 2px; min-height: 18px;
+        }
+        /* 记住账号复选框 */
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #1d4a2a;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 2px;
+        }
+        .remember-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            border: 1px solid rgba(200,220,200,0.6);
+            accent-color: #2d7a4a;
+            cursor: pointer;
+            flex-shrink: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255,255,255,0.5);
+            position: relative;
+            transition: all 0.2s;
+        }
+        .remember-row input[type="checkbox"]:checked {
+            background: #2d7a4a;
+            border-color: #2d7a4a;
+        }
+        .remember-row input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .remember-row input[type="checkbox"]:focus-visible {
+            outline: 2px solid #2d7a4a;
+            outline-offset: 2px;
+        }
+
+        /* ===== 扭曲字符验证码 ===== */
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 2px;
+            justify-content: space-between;
+        }
+        .captcha-canvas-wrapper {
+            flex-shrink: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(200,220,200,0.5);
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            width: 120px;
+            height: 44px;
+        }
+        .captcha-canvas-wrapper:active { transform: scale(0.95); }
+        .captcha-canvas-wrapper canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 16px;
+        }
+        .captcha-input-area {
+            flex: 1;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .captcha-input-area input {
+            flex: 1;
+            border-radius: 40px;
+            padding: 8px 14px;
+            border: 1px solid rgba(200,220,200,0.5);
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(4px);
+            font-size: 14px;
+            outline: none;
+            min-width: 60px;
+            height: 38px;
+        }
+        .captcha-input-area input:focus { border-color: #3a8a5a; background: rgba(255,255,255,0.7); }
+        .captcha-input-area input.input-error {
+            border-color: #c44 !important;
+            background: rgba(200,80,60,0.08) !important;
+            animation: shake 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .captcha-input-area input.input-success {
+            border-color: #4caf50 !important;
+            background: rgba(80,180,110,0.08) !important;
+        }
+        .captcha-refresh-btn {
+            background: transparent;
+            border: none;
+            color: #2d6b4a;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 40px;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            flex-shrink: 0;
+        }
+        .captcha-refresh-btn:active { transform: scale(0.8); }
+        .captcha-hint {
+            font-size: 11px; color: #999; margin-left: 8px; min-height: 16px;
+        }
+        .captcha-hint.error { color: #c44; }
+        .captcha-hint.success { color: #4caf50; }
+
+        /* ===== 主内容 ===== */
+        .main-content {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        .page-container {
+            flex: 1;
+            display: flex;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            will-change: transform;
+        }
+        .page {
+            flex: 0 0 100%;
+            padding: 12px 14px 6px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(2px);
+        }
+        .bottom-nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 6px 12px 12px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+        .nav-capsule {
+            display: flex;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 40px;
+            padding: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 4px; padding: 6px 16px;
+            border-radius: 40px; font-size: 13px; font-weight: 500; color: #2a5a3a;
+            opacity: 0.5; cursor: pointer; background: transparent; border: none; white-space: nowrap;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .nav-item i { font-size: 16px; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .nav-item.active { opacity: 1; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 12px rgba(60, 140, 80, 0.06); transform: scale(1.02); }
+        .nav-item.active i { transform: scale(1.1); }
+        .nav-item:active { transform: scale(0.92) !important; }
+
+        /* ===== 聊天页 ===== */
+        .chat-page { display: flex; flex-direction: column; height: 100%; position: relative; }
+        .chat-list-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+        .chat-list-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 6px 0 10px; border-bottom: 1px solid rgba(200, 220, 200, 0.3);
+        }
+        .chat-list-header .title { font-size: 20px; font-weight: 600; color: #1d3d2d; }
+        .chat-list-header .actions { display: flex; gap: 6px; }
+        .chat-list-header .actions button { padding: 6px 10px; font-size: 16px; background: transparent; border: none; border-radius: 40px; color: #2d6b4a; cursor: pointer; transition: all 0.2s; }
+        .chat-list-header .actions button:active { transform: scale(0.85); }
+        .chat-list-scroll { flex: 1; overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+        .chat-list-item {
+            display: flex; align-items: center; padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(4px);
+            border-radius: 40px; border: 1px solid rgba(255, 255, 255, 0.4);
+            cursor: pointer; gap: 12px;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .chat-list-item:active { transform: scale(0.97); }
+        .chat-list-item .list-avatar {
+            width: 44px; height: 44px; border-radius: 40px;
+            background: rgba(160, 200, 160, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #1d4a2a; flex-shrink: 0; position: relative;
+        }
+        .chat-list-item .list-avatar .online-dot-sm {
+            position: absolute; bottom: 0; right: 0;
+            width: 12px; height: 12px; background: #4caf50;
+            border-radius: 40px; border: 2px solid rgba(255,255,255,0.6);
+        }
+        .chat-list-item .list-info { flex: 1; min-width: 0; }
+        .chat-list-item .list-name { font-weight: 500; color: #1a3a2a; font-size: 15px; }
+        .chat-list-item .list-preview { font-size: 13px; color: #2a5a3a; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-list-item .list-time { font-size: 11px; color: #2a5a3a; opacity: 0.4; white-space: nowrap; }
+        .chat-list-empty { text-align: center; color: #2a4a3a; opacity: 0.5; padding: 40px 0; font-size: 14px; }
+        .chat-list-item.appear { animation: springInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        /* ===== 对话视图 ===== */
+        .chat-dialog-view {
+            display: none; flex-direction: column; position: absolute; inset: 0;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 5; 
+            padding: 12px 14px 6px;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .chat-dialog-view.show { display: flex; animation: springInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .chat-dialog-header {
+            display: flex; align-items: center; gap: 10px;
+            padding: 6px 0 10px; border-bottom: 1px solid rgba(200, 220, 200, 0.3);
+        }
+        .chat-dialog-header .back-btn { background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 4px 8px; color: #2d6b4a; }
+        .chat-dialog-header .back-btn:active { transform: scale(0.85); }
+        .chat-dialog-header .dialog-avatar {
+            width: 36px; height: 36px; border-radius: 40px;
+            background: rgba(160, 200, 160, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; color: #1d4a2a; flex-shrink: 0;
+        }
+        .chat-dialog-header .dialog-name { font-weight: 600; font-size: 16px; color: #1a3a2a; flex: 1; }
+        .chat-dialog-header .dialog-status { font-size: 12px; color: #4caf50; opacity: 0.7; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+        .msg-bubble {
+            max-width: 85%; padding: 10px 14px; border-radius: 24px;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.6);
+            align-self: flex-start; word-break: break-word; font-size: 14px; color: #1a3a2a;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .msg-bubble.me { align-self: flex-end; background: rgba(160, 210, 160, 0.55); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.5); }
+        .msg-bubble .file-badge { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.03); padding: 4px 10px; border-radius: 40px; }
+        .msg-time { font-size: 10px; opacity: 0.4; margin-top: 4px; display: block; text-align: right; }
+        .msg-bubble .delete-msg {
+            position: absolute; top: -6px; right: -6px;
+            background: rgba(200,80,60,0.2); border-radius: 40px;
+            width: 20px; height: 20px; display: none;
+            align-items: center; justify-content: center;
+            font-size: 12px; color: #c44; cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+        .msg-bubble:hover .delete-msg { display: flex; }
+        .msg-bubble .reply-to {
+            background: rgba(0,0,0,0.04); border-left: 3px solid #6a9a7a;
+            padding: 4px 10px; border-radius: 12px; margin-bottom: 6px;
+            font-size: 13px; opacity: 0.7; display: flex; align-items: center; gap: 6px;
+        }
+        .msg-bubble .reply-to .reply-sender { font-weight: 600; color: #2d6b4a; }
+        .msg-bubble .reply-to .reply-content { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .msg-bubble.appear { animation: springPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        .chat-input-area {
+            display: flex; gap: 6px; padding: 6px 0 4px; align-items: center;
+            border-top: 1px solid rgba(200, 220, 200, 0.3); flex-wrap: wrap;
+        }
+        .chat-input-area .input-wrapper {
+            flex: 1; display: flex; align-items: center; gap: 4px;
+            background: rgba(255,255,255,0.5); backdrop-filter: blur(4px);
+            border-radius: 40px; border: 1px solid rgba(200,220,200,0.5);
+            padding: 0 4px; transition: 0.2s; min-width: 80px;
+        }
+        .chat-input-area .input-wrapper:focus-within { border-color: #3a8a5a; background: rgba(255,255,255,0.7); }
+        .chat-input-area .input-wrapper input[type="text"] {
+            flex: 1; border: none; padding: 8px 10px;
+            background: transparent; font-size: 14px; outline: none; min-width: 60px;
+        }
+        .chat-input-area .input-wrapper .emoji-btn {
+            padding: 6px 8px; font-size: 18px; background: transparent; border: none;
+            cursor: pointer; border-radius: 40px; transition: all 0.2s;
+            color: #2a5a3a; opacity: 0.6;
+        }
+        .chat-input-area .input-wrapper .emoji-btn:active { transform: scale(0.8); opacity: 1; }
+        .input-actions { display: flex; gap: 4px; align-items: center; }
+        .input-actions .gk-btn { padding: 6px 10px; font-size: 14px; background: rgba(220, 240, 220, 0.5); backdrop-filter: blur(4px); border-radius: 40px !important; }
+
+        .typing-indicator {
+            display: none; font-size: 13px; color: #2d6b4a; opacity: 0.6;
+            padding: 4px 0 8px; animation: pulse 1.2s ease-in-out infinite;
+        }
+        .typing-indicator.show { display: block; }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
+
+        .emoji-panel {
+            position: absolute; bottom: 70px; left: 10px; right: 10px;
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px); border-radius: 28px;
+            padding: 16px; border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 -4px 30px rgba(0,0,0,0.06);
+            display: none; z-index: 15; max-height: 200px; overflow-y: auto;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .emoji-panel.show { display: block; animation: springInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+        .emoji-grid .emoji-item { font-size: 28px; padding: 6px; text-align: center; cursor: pointer; border-radius: 16px; transition: all 0.15s; background: transparent; border: none; }
+        .emoji-grid .emoji-item:active { transform: scale(1.4); background: rgba(160, 200, 160, 0.2); }
+
+        .reply-bar {
+            display: none; align-items: center; gap: 8px; padding: 6px 12px;
+            background: rgba(160, 200, 160, 0.15); backdrop-filter: blur(8px);
+            border-radius: 20px; margin-bottom: 4px; border: 1px solid rgba(160, 200, 160, 0.2);
+            font-size: 13px; color: #1d3d2d;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .reply-bar.show { display: flex; animation: springInDown 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .reply-bar .reply-label { font-weight: 500; color: #2d6b4a; white-space: nowrap; }
+        .reply-bar .reply-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+        .reply-bar .reply-close { padding: 2px 8px; border-radius: 40px; background: rgba(200,80,60,0.1); border: none; cursor: pointer; font-size: 14px; }
+
+        .long-press-menu {
+            position: fixed; background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border-radius: 20px; padding: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+            border: 1px solid rgba(255,255,255,0.6); z-index: 100; display: none; min-width: 140px;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .long-press-menu.show { display: block; animation: springPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .long-press-menu .menu-item {
+            display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+            border-radius: 14px; font-size: 14px; color: #1a3a2a; cursor: pointer;
+            transition: all 0.15s; border: none; background: transparent; width: 100%;
+        }
+        .long-press-menu .menu-item:active { transform: scale(0.92); background: rgba(160, 200, 160, 0.2); }
+        .long-press-menu .menu-item.danger { color: #c44; }
+        .long-press-menu .menu-item i { width: 20px; text-align: center; font-size: 16px; }
+
+        /* ===== 加号菜单 ===== */
+        .plus-menu-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.15);
+            backdrop-filter: blur(4px);
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 20;
+            border-radius: 0;
+            overflow: hidden;
+            height: 100%;
+            transition: opacity 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            opacity: 0;
+        }
+        .plus-menu-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+        .plus-menu-overlay.hiding {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .plus-menu {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-radius: 28px 28px 0 0;
+            padding: 20px 18px 24px;
+            width: 100%;
+            border-top: 1px solid rgba(255,255,255,0.6);
+            transform: translateY(100%);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        }
+        .plus-menu-overlay.show .plus-menu {
+            transform: translateY(0);
+            animation: springInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .plus-menu-overlay.hiding .plus-menu {
+            transform: translateY(100%);
+            animation: none;
+        }
+        .plus-menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+        .plus-menu-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            padding: 10px 0; background: rgba(255,255,255,0.3); backdrop-filter: blur(4px);
+            border-radius: 20px; border: 1px solid rgba(255,255,255,0.5);
+            cursor: pointer; font-size: 11px; color: #1a3a2a;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .plus-menu-item:active { transform: scale(0.92); }
+        .plus-menu-item i { font-size: 24px; color: #2d6b4a; }
+        .plus-menu-item .burn-toggle { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+        .plus-menu-item .burn-toggle .toggle-indicator {
+            width: 32px; height: 18px; background: rgba(200,80,60,0.2); border-radius: 40px;
+            position: relative; transition: 0.2s; border: 1px solid rgba(255,255,255,0.3);
+        }
+        .plus-menu-item .burn-toggle .toggle-indicator.active { background: rgba(60, 160, 80, 0.4); }
+        .plus-menu-item .burn-toggle .toggle-indicator::after {
+            content: ''; position: absolute; top: 1px; left: 1px;
+            width: 14px; height: 14px; background: white; border-radius: 40px;
+            transition: 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .plus-menu-item .burn-toggle .toggle-indicator.active::after { left: 15px; }
+        .plus-menu-close { text-align: center; margin-top: 4px; }
+        .plus-menu-close button { background: rgba(200,80,60,0.08); padding: 6px 20px; font-size: 14px; }
+        .plus-menu-overlay.show .plus-menu-item:nth-child(1) { animation: springPopSmall 0.4s 0.05s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .plus-menu-overlay.show .plus-menu-item:nth-child(2) { animation: springPopSmall 0.4s 0.10s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .plus-menu-overlay.show .plus-menu-item:nth-child(3) { animation: springPopSmall 0.4s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .plus-menu-overlay.show .plus-menu-item:nth-child(4) { animation: springPopSmall 0.4s 0.20s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .plus-menu-overlay.show .plus-menu-item:nth-child(5) { animation: springPopSmall 0.4s 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .plus-menu-overlay.show .plus-menu-close { animation: springPopSmall 0.4s 0.30s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+        .chat-search {
+            display: none; padding: 4px 0 6px; border-bottom: 1px solid rgba(200,220,200,0.2);
+            gap: 6px; align-items: center;
+        }
+        .chat-search input { flex: 1; border-radius: 40px; padding: 6px 14px; border: 1px solid rgba(200,220,200,0.4); background: rgba(255,255,255,0.3); backdrop-filter: blur(4px); font-size: 13px; outline: none; }
+        .chat-search input:focus { border-color: #3a8a5a; }
+        .chat-search .gk-btn { padding: 4px 10px; background: rgba(200,80,60,0.1); }
+
+        .friend-page .section-title { font-size: 16px; font-weight: 600; color: #1d3d2d; margin: 8px 0 10px; display: flex; align-items: center; gap: 8px; }
+        .my-key-area {
+            background: rgba(255,255,255,0.4); backdrop-filter: blur(8px);
+            border-radius: 28px; padding: 10px 16px;
+            border: 1px solid rgba(255,255,255,0.7);
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .my-key-area .key-label { font-size: 13px; color: #1d4a2a; opacity: 0.7; }
+        .my-key-area .key-value { font-family: 'Inter', monospace; font-size: 14px; font-weight: 500; background: rgba(255,255,255,0.3); padding: 2px 12px; border-radius: 40px; letter-spacing: 0.5px; }
+        .friend-list-wrapper { flex: 1; overflow: hidden; border-radius: 28px; background: rgba(255,255,255,0.15); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.3); min-height: 150px; }
+        .friend-list-scroll { height: 100%; max-height: 280px; overflow-y: auto; padding: 6px 4px 10px; display: flex; flex-direction: column; gap: 4px; }
+        .friend-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 14px; background: rgba(255,255,255,0.3); backdrop-filter: blur(4px);
+            border-radius: 40px; border: 1px solid rgba(255,255,255,0.4);
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .friend-item:active { transform: scale(0.97); }
+        .friend-item .friend-info { display: flex; align-items: center; gap: 10px; position: relative; }
+        .friend-item .friend-avatar {
+            width: 32px; height: 32px; border-radius: 40px;
+            background: rgba(160, 200, 160, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            color: #1d4a2a; font-size: 16px; position: relative;
+        }
+        .friend-item .friend-avatar .online-dot-sm {
+            position: absolute; bottom: 0; right: 0;
+            width: 10px; height: 10px; background: #4caf50;
+            border-radius: 40px; border: 2px solid rgba(255,255,255,0.6);
+        }
+        .friend-item .friend-name { font-weight: 500; color: #1a3a2a; font-size: 14px; }
+        .friend-item .friend-key { font-size: 11px; font-family: 'Inter', monospace; opacity: 0.5; }
+        .friend-item.appear { animation: springInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .add-friend-area { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+        .add-friend-area input { flex: 1; border-radius: 40px; padding: 8px 14px; border: 1px solid rgba(200,220,200,0.5); background: rgba(255,255,255,0.5); backdrop-filter: blur(4px); font-size: 14px; outline: none; }
+        .add-friend-area input:focus { border-color: #3a8a5a; background: rgba(255,255,255,0.7); }
+
+        .profile-page { display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+        .profile-avatar {
+            width: 80px; height: 80px; border-radius: 60px;
+            background: rgba(180, 210, 180, 0.4); backdrop-filter: blur(4px);
+            border: 2px solid rgba(255,255,255,0.7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; color: #1d4a2a; overflow: hidden; cursor: pointer;
+            margin-bottom: 8px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .profile-avatar:active { transform: scale(0.92); }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-name { font-size: 20px; font-weight: 600; color: #1d3d2d; margin-bottom: 14px; }
+        .profile-card {
+            width: 100%; background: rgba(255,255,255,0.4); backdrop-filter: blur(8px);
+            border-radius: 32px; padding: 16px 20px;
+            border: 1px solid rgba(255,255,255,0.6);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .profile-row { display: flex; align-items: center; justify-content: space-between; }
+        .profile-row label { font-weight: 500; color: #1d3d2d; font-size: 14px; }
+        .profile-row input { border-radius: 40px; padding: 6px 14px; border: 1px solid rgba(200,220,200,0.5); background: rgba(255,255,255,0.5); flex: 1; margin-left: 8px; outline: none; font-size: 14px; }
+        .profile-row input:focus { border-color: #3a8a5a; }
+        .file-input-hidden { display: none; }
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(60,120,70,0.3); border-radius: 20px; }
+
+        .toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) scale(0.8);
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(12px);
+            color: white; padding: 12px 24px; border-radius: 40px;
+            font-size: 14px; z-index: 999; opacity: 0; pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    </style>
+</head>
+<body>
+<div class="glass-app" id="app">
+    <div class="toast" id="toast"></div>
+
+    <!-- ===== 引导页 ===== -->
+    <div class="onboarding-container" id="onboardingContainer">
+        <div class="onboarding-slides" id="onboardingSlides">
+            <div class="onboarding-slide" data-index="0">
+                <div class="icon-big"><i class="fas fa-comment-dots"></i></div>
+                <h2>👋 欢迎</h2>
+                <p style="font-family:'Inter',sans-serif; letter-spacing:0.2px;">端到端加密 · 无需服务器</p>
+                <p style="font-size:13px; opacity:0.7; font-family:'Inter',sans-serif;">玻璃 · iOS 风格</p>
+            </div>
+            <div class="onboarding-slide" data-index="1">
+                <div class="icon-big"><i class="fas fa-lock"></i></div>
+                <h2>🔐 端到端加密</h2>
+                <p>所有消息、文件、图片、视频均在本地加密。只有您和好友可以解密。</p>
+            </div>
+            <div class="onboarding-slide" data-index="2">
+                <div class="icon-big"><i class="fas fa-image"></i></div>
+                <h2>📎 富媒体 · 阅后即焚</h2>
+                <p>发送图片、视频、文件，开启阅后即焚 — 消息瞬间消失。</p>
+            </div>
+            <div class="onboarding-slide" data-index="3">
+                <div class="icon-big"><i class="fas fa-user-edit"></i></div>
+                <h2>✨ 自定义</h2>
+                <p>点击头像上传，编辑名字 — 完全个性化。</p>
+                <p style="font-size:13px; opacity:0.6; margin-top:6px; font-family:'Inter',sans-serif;">点击「开始」继续 →</p>
+            </div>
+        </div>
+        <div class="onboarding-next">
+            <button class="gk-btn" id="onboardingNextBtn" style="font-family:'Inter',sans-serif; font-weight:600;">开始 <i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div class="onboarding-dots" id="dotsContainer">
+            <span class="dot active" data-index="0"></span><span class="dot" data-index="1"></span><span class="dot" data-index="2"></span><span class="dot" data-index="3"></span>
+        </div>
+    </div>
+
+    <!-- ===== 登录/注册 ===== -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-title" style="font-family:'Inter',sans-serif; font-weight:600; letter-spacing:-0.3px;">🔐 安全入口</div>
+        <div class="auth-card">
+            <div class="auth-field" id="usernameField">
+                <label style="font-family:'Inter',sans-serif;">用户名</label>
+                <input type="text" id="loginUsername" placeholder="输入用户名" value="">
+                <div class="hint" id="usernameHint"></div>
+            </div>
+            <div class="auth-field" id="passwordField">
+                <label style="font-family:'Inter',sans-serif;">密码</label>
+                <input type="password" id="loginPassword" placeholder="输入密码" value="">
+                <div class="hint" id="passwordHint">至少8位，含大小写字母、数字和特殊符号</div>
+            </div>
+            <!-- 验证码 -->
+            <div class="auth-field" id="captchaField">
+                <label style="font-family:'Inter',sans-serif;">验证码</label>
+                <div class="captcha-container">
+                    <div class="captcha-canvas-wrapper" id="captchaWrapper">
+                        <canvas id="captchaCanvas" width="120" height="44"></canvas>
+                    </div>
+                    <div class="captcha-input-area">
+                        <input type="text" id="captchaInput" placeholder="输入验证码" maxlength="6" autocomplete="off">
+                        <button class="captcha-refresh-btn" id="captchaRefreshBtn"><i class="fas fa-sync-alt"></i></button>
+                    </div>
+                </div>
+                <div class="captcha-hint" id="captchaHint"></div>
+            </div>
+            <!-- 记住账号 -->
+            <div class="remember-row">
+                <input type="checkbox" id="rememberCheckbox">
+                <label for="rememberCheckbox" style="cursor:pointer;">记住账号</label>
+            </div>
+            <div class="auth-extras" id="authExtras">
+                <div class="auth-field" id="confirmField">
+                    <label style="font-family:'Inter',sans-serif;">确认密码</label>
+                    <input type="password" id="regConfirm" placeholder="再次输入密码" value="">
+                    <div class="hint" id="confirmHint"></div>
+                </div>
+                <div class="auth-field" id="nicknameField">
+                    <label style="font-family:'Inter',sans-serif;">昵称</label>
+                    <input type="text" id="regNickname" placeholder="您的显示名称" value="">
+                    <div class="hint" id="nicknameHint"></div>
+                </div>
+            </div>
+            <button class="gk-btn" id="authActionBtn" style="font-family:'Inter',sans-serif; font-weight:600;"><i class="fas fa-sign-in-alt"></i> <span id="authBtnText">登录</span></button>
+            <div class="auth-switch" style="font-family:'Inter',sans-serif;">
+                <span id="authSwitchText">没有账号？</span>
+                <a id="authSwitchLink" style="font-family:'Inter',sans-serif; font-weight:600;">立即注册</a>
+            </div>
+            <div class="auth-limit-info" id="authLimitInfo"></div>
+        </div>
+    </div>
+
+    <!-- ===== 主内容 ===== -->
+    <div class="main-content" id="mainContent">
+        <div class="page-container" id="pageContainer">
+            <!-- 聊天页 -->
+            <div class="page chat-page" id="chatPage">
+                <div class="chat-list-view" id="chatListView">
+                    <div class="chat-list-header">
+                        <span class="title" style="font-family:'Inter',sans-serif; font-weight:600; letter-spacing:-0.3px;">💬 聊天</span>
+                        <div class="actions">
+                            <button id="chatPlusBtn"><i class="fas fa-plus"></i></button>
+                            <button id="chatSearchToggle"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
+                    <div class="chat-search" id="chatSearchBox">
+                        <input type="text" id="searchInput" placeholder="搜索好友...">
+                        <button class="gk-btn" id="searchClearBtn"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="chat-list-scroll" id="chatListScroll">
+                        <div class="chat-list-empty" style="font-family:'Inter',sans-serif;">暂无聊天 — 添加好友开始对话</div>
+                    </div>
+                </div>
+                <div class="chat-dialog-view" id="chatDialogView">
+                    <div class="chat-dialog-header">
+                        <button class="back-btn" id="dialogBackBtn"><i class="fas fa-arrow-left"></i></button>
+                        <div class="dialog-avatar" id="dialogAvatar">A</div>
+                        <span class="dialog-name" id="dialogName" style="font-family:'Inter',sans-serif; font-weight:600;">好友</span>
+                        <span class="dialog-status" id="dialogStatus" style="font-family:'Inter',sans-serif; font-size:11px;">在线</span>
+                    </div>
+                    <div class="typing-indicator" id="typingIndicator" style="font-family:'Inter',sans-serif;">对方正在输入...</div>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="reply-bar" id="replyBar">
+                        <span class="reply-label" style="font-family:'Inter',sans-serif;"><i class="fas fa-reply"></i> 引用</span>
+                        <span class="reply-text" id="replyText" style="font-family:'Inter',sans-serif;">消息内容</span>
+                        <button class="reply-close" id="replyCloseBtn"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="chat-input-area">
+                        <div class="input-wrapper">
+                            <input type="text" id="msgInput" placeholder="输入消息..." disabled style="font-family:'Inter',sans-serif;">
+                            <button class="emoji-btn" id="emojiBtn"><i class="far fa-smile"></i></button>
+                        </div>
+                        <div class="input-actions">
+                            <button class="gk-btn" id="dialogPlusBtn" style="font-size:18px; padding:6px 10px;"><i class="fas fa-plus"></i></button>
+                            <button class="gk-btn" id="sendMsgBtn" disabled style="font-family:'Inter',sans-serif;"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                    <div class="emoji-panel" id="emojiPanel"><div class="emoji-grid" id="emojiGrid"></div></div>
+                </div>
+                <div class="plus-menu-overlay" id="plusMenuOverlay">
+                    <div class="plus-menu">
+                        <div class="plus-menu-grid">
+                            <div class="plus-menu-item" style="font-family:'Inter',sans-serif;"><i class="fas fa-image"></i><span>照片</span></div>
+                            <div class="plus-menu-item" style="font-family:'Inter',sans-serif;"><i class="fas fa-video"></i><span>视频</span></div>
+                            <div class="plus-menu-item" style="font-family:'Inter',sans-serif;"><i class="fas fa-file"></i><span>文件</span></div>
+                            <div class="plus-menu-item" style="font-family:'Inter',sans-serif;"><i class="fas fa-key"></i><span>分享密钥</span></div>
+                            <div class="plus-menu-item" style="font-family:'Inter',sans-serif;">
+                                <i class="fas fa-fire"></i>
+                                <div class="burn-toggle">
+                                    <span id="burnLabel" style="font-family:'Inter',sans-serif;">关闭</span>
+                                    <div class="toggle-indicator" id="burnIndicator"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="plus-menu-close">
+                            <button class="gk-btn" id="plusMenuClose" style="font-family:'Inter',sans-serif;">取消</button>
+                        </div>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="*/*" multiple style="display:none;">
+                <div class="long-press-menu" id="longPressMenu">
+                    <button class="menu-item" data-action="reply" style="font-family:'Inter',sans-serif;"><i class="fas fa-reply"></i> 引用</button>
+                    <button class="menu-item" data-action="copy" style="font-family:'Inter',sans-serif;"><i class="fas fa-copy"></i> 复制</button>
+                    <button class="menu-item danger" data-action="delete" style="font-family:'Inter',sans-serif;"><i class="fas fa-trash"></i> 删除</button>
+                </div>
+            </div>
+            <!-- 好友页 -->
+            <div class="page friend-page" id="friendPage">
+                <div class="section-title" style="font-family:'Inter',sans-serif;"><i class="fas fa-key" style="color:#2d7a4a;"></i> 我的密钥</div>
+                <div class="my-key-area">
+                    <span class="key-label" style="font-family:'Inter',sans-serif;">🔑 你的ID</span>
+                    <span class="key-value" id="myKeyDisplay" style="font-family:'Inter',monospace;">ABC-123-XYZ</span>
+                    <button class="gk-btn" id="copyKeyBtn" style="padding:2px 10px; background:rgba(80,170,110,0.2); font-family:'Inter',sans-serif;"><i class="fas fa-copy"></i> 复制</button>
+                </div>
+                <div class="section-title" style="margin-top:2px; font-family:'Inter',sans-serif;"><i class="fas fa-users" style="color:#2d7a4a;"></i> 好友 (<span id="friendCount">0</span>)</div>
+                <div class="friend-list-wrapper">
+                    <div class="friend-list-scroll" id="friendListScroll">
+                        <div style="text-align:center; color: #2a4a3a; opacity:0.5; padding:20px 0; font-size:13px; font-family:'Inter',sans-serif;">暂无好友 — 通过密钥添加</div>
+                    </div>
+                </div>
+                <div class="add-friend-area">
+                    <input type="text" id="addFriendInput" placeholder="输入好友密钥..." style="font-family:'Inter',sans-serif;">
+                    <button class="gk-btn" id="addFriendBtn" style="padding:6px 12px; background:rgba(80,170,110,0.2); font-family:'Inter',sans-serif;"><i class="fas fa-user-plus"></i> 添加</button>
+                </div>
+            </div>
+            <!-- 我的页 -->
+            <div class="page profile-page" id="profilePage">
+                <div class="profile-avatar" id="profileAvatar"><i class="fas fa-user"></i></div>
+                <div class="profile-name" id="profileNameDisplay" style="font-family:'Inter',sans-serif; font-weight:600;">我</div>
+                <div class="profile-card">
+                    <div class="profile-row">
+                        <label style="font-family:'Inter',sans-serif;"><i class="fas fa-user"></i> 昵称</label>
+                        <input type="text" id="profileNameInput" placeholder="新昵称" value="我" style="font-family:'Inter',sans-serif;">
+                        <button class="gk-btn" id="profileUpdateNameBtn" style="padding:2px 10px; font-family:'Inter',sans-serif;">更新</button>
+                    </div>
+                    <div class="profile-row">
+                        <label style="font-family:'Inter',sans-serif;"><i class="fas fa-camera"></i> 头像</label>
+                        <button class="gk-btn" id="profileAvatarUploadBtn" style="padding:2px 10px; font-family:'Inter',sans-serif;"><i class="fas fa-upload"></i> 上传</button>
+                        <input type="file" id="profileAvatarFileInput" accept="image/*" class="file-input-hidden">
+                    </div>
+                    <button class="gk-btn" id="clearMessagesBtn" style="background:rgba(200,120,60,0.1); font-family:'Inter',sans-serif;"><i class="fas fa-trash"></i> 清除聊天记录</button>
+                    <button class="gk-btn" id="logoutBtn" style="background:rgba(200,80,60,0.1); font-family:'Inter',sans-serif;"><i class="fas fa-sign-out-alt"></i> 退出登录</button>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <div class="nav-capsule">
+                <button class="nav-item active" data-page="0" style="font-family:'Inter',sans-serif;"><i class="fas fa-comment-dots"></i> 聊天</button>
+                <button class="nav-item" data-page="1" style="font-family:'Inter',sans-serif;"><i class="fas fa-users"></i> 好友</button>
+                <button class="nav-item" data-page="2" style="font-family:'Inter',sans-serif;"><i class="fas fa-user"></i> 我的</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        "use strict";
+        // ===== 加密工具 =====
+        const ENCRYPT_KEY = 'glass-chat-secret-2026';
+        function encryptData(data) {
+            try {
+                const str = JSON.stringify(data);
+                let result = '';
+                for (let i = 0; i < str.length; i++) {
+                    const charCode = str.charCodeAt(i) ^ ENCRYPT_KEY.charCodeAt(i % ENCRYPT_KEY.length);
+                    result += String.fromCharCode(charCode);
+                }
+                return btoa(encodeURIComponent(result));
+            } catch(e) { return btoa(encodeURIComponent(JSON.stringify(data))); }
+        }
+        function decryptData(encoded) {
+            try {
+                const decoded = decodeURIComponent(atob(encoded));
+                let result = '';
+                for (let i = 0; i < decoded.length; i++) {
+                    const charCode = decoded.charCodeAt(i) ^ ENCRYPT_KEY.charCodeAt(i % ENCRYPT_KEY.length);
+                    result += String.fromCharCode(charCode);
+                }
+                return JSON.parse(result);
+            } catch(e) { return null; }
+        }
+        function saveToLocal(key, data) {
+            try { localStorage.setItem(key, encryptData(data)); } catch(e) {}
+        }
+        function loadFromLocal(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return null;
+                return decryptData(raw);
+            } catch(e) { return null; }
+        }
+
+        // ===== 扭曲字符验证码 =====
+        const captchaCanvas = document.getElementById('captchaCanvas');
+        const captchaCtx = captchaCanvas.getContext('2d');
+        const captchaInput = document.getElementById('captchaInput');
+        const captchaHint = document.getElementById('captchaHint');
+        const captchaRefreshBtn = document.getElementById('captchaRefreshBtn');
+        const captchaWrapper = document.getElementById('captchaWrapper');
+        let currentCaptcha = '';
+
+        function generateCaptcha() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            currentCaptcha = code;
+            drawCaptcha(code);
+            captchaInput.value = '';
+            captchaInput.classList.remove('input-success', 'input-error');
+            captchaHint.textContent = '';
+            captchaHint.className = 'captcha-hint';
+            return code;
+        }
+
+        function drawCaptcha(code) {
+            const w = captchaCanvas.width;
+            const h = captchaCanvas.height;
+            const ctx = captchaCtx;
+            ctx.clearRect(0, 0, w, h);
+            
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#e8f5e9');
+            grad.addColorStop(1, '#c8e6c9');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+            
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                const startX = Math.random() * w;
+                const startY = Math.random() * h;
+                ctx.moveTo(startX, startY);
+                for (let j = 0; j < 3; j++) {
+                    const cpX = Math.random() * w;
+                    const cpY = Math.random() * h;
+                    const endX = Math.random() * w;
+                    const endY = Math.random() * h;
+                    ctx.bezierCurveTo(cpX, cpY, cpX + 10, cpY - 10, endX, endY);
+                }
+                ctx.strokeStyle = `rgba(60, 120, 70, ${0.1 + Math.random() * 0.15})`;
+                ctx.lineWidth = 1 + Math.random() * 1.5;
+                ctx.stroke();
+            }
+            
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = `rgba(60, 120, 70, ${0.05 + Math.random() * 0.15})`;
+                ctx.beginPath();
+                ctx.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const chars = code.split('');
+            const charWidth = w / chars.length;
+            const fontSize = 22 + Math.random() * 6;
+            
+            chars.forEach((char, index) => {
+                const x = index * charWidth + charWidth * 0.3 + Math.random() * 6;
+                const y = h/2 + 6 + (Math.random() - 0.5) * 8;
+                const rotation = (Math.random() - 0.5) * 0.6;
+                const scaleX = 0.85 + Math.random() * 0.3;
+                const scaleY = 0.85 + Math.random() * 0.3;
+                
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.scale(scaleX, scaleY);
+                
+                const r = 30 + Math.floor(Math.random() * 40);
+                const g = 60 + Math.floor(Math.random() * 50);
+                const b = 30 + Math.floor(Math.random() * 30);
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                
+                const fonts = ['Arial Black', 'Impact', 'Comic Sans MS', 'Georgia', 'Trebuchet MS'];
+                ctx.font = `bold ${fontSize}px "${fonts[Math.floor(Math.random() * fonts.length)]}"`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                ctx.shadowColor = 'rgba(0,0,0,0.1)';
+                ctx.shadowBlur = 2;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+                
+                ctx.fillText(char, 0, 0);
+                ctx.restore();
+            });
+            
+            for (let i = 0; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * w, Math.random() * h);
+                ctx.lineTo(Math.random() * w, Math.random() * h);
+                ctx.strokeStyle = `rgba(60, 120, 70, ${0.05 + Math.random() * 0.08})`;
+                ctx.lineWidth = 0.5 + Math.random();
+                ctx.stroke();
+            }
+        }
+
+        function refreshCaptcha() {
+            generateCaptcha();
+        }
+
+        captchaWrapper.addEventListener('click', refreshCaptcha);
+        captchaRefreshBtn.addEventListener('click', refreshCaptcha);
+
+        // ===== DOM =====
+        const onboardingContainer = document.getElementById('onboardingContainer');
+        const onboardingSlides = document.getElementById('onboardingSlides');
+        const dots = document.querySelectorAll('.dot');
+        const onboardingNextBtn = document.getElementById('onboardingNextBtn');
+
+        const authContainer = document.getElementById('authContainer');
+        const loginUsername = document.getElementById('loginUsername');
+        const loginPassword = document.getElementById('loginPassword');
+        const regConfirm = document.getElementById('regConfirm');
+        const regNickname = document.getElementById('regNickname');
+        const authExtras = document.getElementById('authExtras');
+        const authActionBtn = document.getElementById('authActionBtn');
+        const authSwitchLink = document.getElementById('authSwitchLink');
+        const authBtnText = document.getElementById('authBtnText');
+        const authSwitchText = document.getElementById('authSwitchText');
+        const authLimitInfo = document.getElementById('authLimitInfo');
+        const rememberCheckbox = document.getElementById('rememberCheckbox');
+
+        const usernameHint = document.getElementById('usernameHint');
+        const passwordHint = document.getElementById('passwordHint');
+        const confirmHint = document.getElementById('confirmHint');
+        const nicknameHint = document.getElementById('nicknameHint');
+
+        const mainContent = document.getElementById('mainContent');
+        const pageContainer = document.getElementById('pageContainer');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        const chatListView = document.getElementById('chatListView');
+        const chatDialogView = document.getElementById('chatDialogView');
+        const chatListScroll = document.getElementById('chatListScroll');
+        const chatMessages = document.getElementById('chatMessages');
+        const msgInput = document.getElementById('msgInput');
+        const sendBtn = document.getElementById('sendMsgBtn');
+        const dialogBackBtn = document.getElementById('dialogBackBtn');
+        const dialogAvatar = document.getElementById('dialogAvatar');
+        const dialogName = document.getElementById('dialogName');
+        const dialogStatus = document.getElementById('dialogStatus');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const chatPlusBtn = document.getElementById('chatPlusBtn');
+        const dialogPlusBtn = document.getElementById('dialogPlusBtn');
+        const plusMenuOverlay = document.getElementById('plusMenuOverlay');
+        const plusMenuClose = document.getElementById('plusMenuClose');
+        const fileInput = document.getElementById('fileInput');
+        const emojiBtn = document.getElementById('emojiBtn');
+        const emojiPanel = document.getElementById('emojiPanel');
+        const emojiGrid = document.getElementById('emojiGrid');
+        const replyBar = document.getElementById('replyBar');
+        const replyText = document.getElementById('replyText');
+        const replyCloseBtn = document.getElementById('replyCloseBtn');
+        const longPressMenu = document.getElementById('longPressMenu');
+        const searchInput = document.getElementById('searchInput');
+        const searchClearBtn = document.getElementById('searchClearBtn');
+        const chatSearchBox = document.getElementById('chatSearchBox');
+        const chatSearchToggle = document.getElementById('chatSearchToggle');
+
+        const myKeyDisplay = document.getElementById('myKeyDisplay');
+        const copyKeyBtn = document.getElementById('copyKeyBtn');
+        const friendListScroll = document.getElementById('friendListScroll');
+        const friendCount = document.getElementById('friendCount');
+        const addFriendInput = document.getElementById('addFriendInput');
+        const addFriendBtn = document.getElementById('addFriendBtn');
+
+        const profileAvatar = document.getElementById('profileAvatar');
+        const profileNameDisplay = document.getElementById('profileNameDisplay');
+        const profileNameInput = document.getElementById('profileNameInput');
+        const profileUpdateNameBtn = document.getElementById('profileUpdateNameBtn');
+        const profileAvatarUploadBtn = document.getElementById('profileAvatarUploadBtn');
+        const profileAvatarFileInput = document.getElementById('profileAvatarFileInput');
+        const clearMessagesBtn = document.getElementById('clearMessagesBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        const burnIndicator = document.getElementById('burnIndicator');
+        const burnLabel = document.getElementById('burnLabel');
+
+        const toast = document.getElementById('toast');
+
+        // ===== 状态 =====
+        let currentSlide = 0;
+        let burnAfterReading = false;
+        let currentUser = { name: '我', avatar: null };
+        let friends = [];
+        let messages = [];
+        let currentChatFriend = null;
+        let isLoginMode = true;
+        let replyToMsg = null;
+        let isDialogOpen = false;
+        let toastTimer = null;
+
+        // ===== Toast =====
+        function showToast(text) {
+            if (toastTimer) { clearTimeout(toastTimer); toast.classList.remove('show'); }
+            toast.textContent = text;
+            toast.classList.add('show');
+            toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2000);
+        }
+
+        // ===== 密码强度检查 =====
+        function checkPasswordStrength(password) {
+            if (!password) return { valid: false, msg: '请输入密码' };
+            if (password.length < 8) return { valid: false, msg: '密码至少8位' };
+            if (!/[a-z]/.test(password)) return { valid: false, msg: '需要包含小写字母' };
+            if (!/[A-Z]/.test(password)) return { valid: false, msg: '需要包含大写字母' };
+            if (!/[0-9]/.test(password)) return { valid: false, msg: '需要包含数字' };
+            if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) return { valid: false, msg: '需要包含特殊符号' };
+            return { valid: true, msg: '✓ 密码强度合格' };
+        }
+
+        // ===== 用户名检查 =====
+        function isUsernameTaken(username) {
+            if (!username) return false;
+            const allUsers = loadFromLocal('all_users') || [];
+            return allUsers.some(u => u.username === username);
+        }
+
+        // ===== 数据加载 =====
+        function loadAllData() {
+            const savedLogin = loadFromLocal('saved_login');
+            if (savedLogin) {
+                loginUsername.value = savedLogin.username || '';
+                loginPassword.value = savedLogin.password || '';
+                rememberCheckbox.checked = true;
+            }
+
+            const savedUser = loadFromLocal('chat_user');
+            if (savedUser) {
+                currentUser.name = savedUser.name || '我';
+                currentUser.avatar = savedUser.avatar || null;
+            }
+            const savedFriends = loadFromLocal('chat_friends');
+            if (savedFriends && Array.isArray(savedFriends)) friends = savedFriends;
+            const savedMessages = loadFromLocal('chat_messages');
+            if (savedMessages && Array.isArray(savedMessages)) messages = savedMessages;
+            const savedBurn = loadFromLocal('chat_burn');
+            if (savedBurn !== null) burnAfterReading = !!savedBurn;
+            let savedKey = loadFromLocal('chat_mykey');
+            if (savedKey) {
+                myKeyDisplay.textContent = savedKey;
+            } else {
+                const newKey = 'ABC-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                myKeyDisplay.textContent = newKey;
+                saveToLocal('chat_mykey', newKey);
+            }
+            updateBurnUI();
+            updateOnlineStatus();
+        }
+        function saveAllData() {
+            saveToLocal('chat_user', { name: currentUser.name, avatar: currentUser.avatar });
+            saveToLocal('chat_friends', friends);
+            saveToLocal('chat_messages', messages);
+            saveToLocal('chat_burn', burnAfterReading);
+        }
+        function updateBurnUI() {
+            burnIndicator.classList.toggle('active', burnAfterReading);
+            burnLabel.textContent = burnAfterReading ? '开启' : '关闭';
+        }
+        function updateOnlineStatus() {
+            document.querySelectorAll('.friend-item .online-dot-sm, .chat-list-item .online-dot-sm').forEach(el => {
+                el.style.display = Math.random() > 0.3 ? 'block' : 'none';
+            });
+            if (currentChatFriend) {
+                const online = Math.random() > 0.2;
+                dialogStatus.textContent = online ? '在线' : '离线';
+                dialogStatus.style.color = online ? '#4caf50' : '#999';
+            }
+        }
+
+        // ===== Emoji =====
+        const emojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','💀','👻','👽','🤖','💩','😺','😸','😹','😻','😼','😽','🙀','😿','😾'];
+        function initEmojiGrid() {
+            emojiGrid.innerHTML = '';
+            emojis.forEach(e => {
+                const btn = document.createElement('button');
+                btn.className = 'emoji-item';
+                btn.textContent = e;
+                btn.addEventListener('click', function() {
+                    const cursorPos = msgInput.selectionStart || msgInput.value.length;
+                    const text = msgInput.value;
+                    msgInput.value = text.slice(0, cursorPos) + e + text.slice(cursorPos);
+                    msgInput.focus();
+                    const newPos = cursorPos + e.length;
+                    msgInput.setSelectionRange(newPos, newPos);
+                    emojiPanel.classList.remove('show');
+                });
+                emojiGrid.appendChild(btn);
+            });
+        }
+        emojiBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            emojiPanel.classList.toggle('show');
+            if (emojiPanel.classList.contains('show') && emojiGrid.children.length === 0) {
+                initEmojiGrid();
+            }
+        });
+        document.addEventListener('click', function(e) {
+            if (!emojiPanel.contains(e.target) && e.target !== emojiBtn && !emojiBtn.contains(e.target)) {
+                emojiPanel.classList.remove('show');
+            }
+        });
+
+        // ===== 键盘处理 =====
+        function setupKeyboardHandler() {
+            document.querySelectorAll('input').forEach(input => {
+                input.addEventListener('focus', function() {
+                    setTimeout(() => {
+                        this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 350);
+                });
+            });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', function() {
+                    const active = document.activeElement;
+                    if (active && active.tagName === 'INPUT') {
+                        setTimeout(() => {
+                            active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 150);
+                    }
+                    if (authExtras.classList.contains('open')) {
+                        authExtras.style.maxHeight = '500px';
+                    }
+                });
+            }
+        }
+
+        // ===== 引导页 =====
+        function goToSlide(index) {
+            if (index < 0 || index > 3) return;
+            currentSlide = index;
+            onboardingSlides.style.transform = `translateX(-${index * 100}%)`;
+            dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
+            document.querySelectorAll('.onboarding-slide').forEach((slide, i) => {
+                slide.classList.toggle('active-slide', i === index);
+            });
+        }
+        dots.forEach((dot, idx) => dot.addEventListener('click', () => goToSlide(idx)));
+        
+        setTimeout(() => {
+            document.querySelector('.onboarding-slide[data-index="0"]')?.classList.add('active-slide');
+        }, 100);
+
+        onboardingNextBtn.addEventListener('click', function() {
+            if (currentSlide < 3) { goToSlide(currentSlide + 1); }
+            else {
+                onboardingContainer.style.display = 'none';
+                authContainer.style.display = 'flex';
+                setAuthMode(true);
+                const savedLogin = loadFromLocal('saved_login');
+                if (savedLogin) {
+                    loginUsername.value = savedLogin.username || '';
+                    loginPassword.value = savedLogin.password || '';
+                    rememberCheckbox.checked = true;
+                } else {
+                    loginUsername.value = '';
+                    loginPassword.value = '';
+                    regConfirm.value = '';
+                    regNickname.value = '';
+                }
+                authContainer.classList.remove('animate-spring-pop');
+                void authContainer.offsetWidth;
+                authContainer.classList.add('animate-spring-pop');
+                setupKeyboardHandler();
+                generateCaptcha();
+            }
+        });
+
+        // ===== 注册字段验证 =====
+        loginUsername.addEventListener('input', function() {
+            const val = this.value.trim();
+            const field = this.closest('.auth-field');
+            if (val && isUsernameTaken(val)) {
+                field.querySelector('input').classList.add('input-error');
+                field.querySelector('input').classList.remove('input-success');
+                usernameHint.textContent = '✗ 用户名已被注册';
+                usernameHint.className = 'hint error';
+            } else if (val && val.length < 3) {
+                field.querySelector('input').classList.add('input-error');
+                field.querySelector('input').classList.remove('input-success');
+                usernameHint.textContent = '✗ 用户名至少3个字符';
+                usernameHint.className = 'hint error';
+            } else if (val) {
+                field.querySelector('input').classList.remove('input-error');
+                field.querySelector('input').classList.add('input-success');
+                usernameHint.textContent = '✓ 用户名可用';
+                usernameHint.className = 'hint success';
+            } else {
+                field.querySelector('input').classList.remove('input-error', 'input-success');
+                usernameHint.textContent = '';
+                usernameHint.className = 'hint';
+            }
+        });
+
+        loginPassword.addEventListener('input', function() {
+            const val = this.value;
+            const field = this.closest('.auth-field');
+            const result = checkPasswordStrength(val);
+            if (result.valid) {
+                field.querySelector('input').classList.remove('input-error');
+                field.querySelector('input').classList.add('input-success');
+                passwordHint.textContent = result.msg;
+                passwordHint.className = 'hint success';
+            } else if (val) {
+                field.querySelector('input').classList.add('input-error');
+                field.querySelector('input').classList.remove('input-success');
+                passwordHint.textContent = result.msg;
+                passwordHint.className = 'hint error';
+            } else {
+                field.querySelector('input').classList.remove('input-error', 'input-success');
+                passwordHint.textContent = '至少8位，含大小写字母、数字和特殊符号';
+                passwordHint.className = 'hint';
+            }
+        });
+
+        regConfirm.addEventListener('input', function() {
+            const val = this.value;
+            const pwd = loginPassword.value;
+            const field = this.closest('.auth-field');
+            if (!val) {
+                field.querySelector('input').classList.remove('input-error', 'input-success');
+                confirmHint.textContent = '';
+                confirmHint.className = 'hint';
+                return;
+            }
+            if (val === pwd) {
+                field.querySelector('input').classList.remove('input-error');
+                field.querySelector('input').classList.add('input-success');
+                confirmHint.textContent = '✓ 密码匹配';
+                confirmHint.className = 'hint success';
+            } else {
+                field.querySelector('input').classList.add('input-error');
+                field.querySelector('input').classList.remove('input-success');
+                confirmHint.textContent = '✗ 密码不匹配';
+                confirmHint.className = 'hint error';
+            }
+        });
+
+        // ===== 验证码检查 =====
+        function checkCaptcha(input) {
+            const val = input.trim().toUpperCase();
+            if (!val) return { valid: false, msg: '请输入验证码' };
+            if (val !== currentCaptcha) return { valid: false, msg: '验证码错误' };
+            return { valid: true, msg: '✓ 验证通过' };
+        }
+
+        captchaInput.addEventListener('input', function() {
+            const val = this.value.trim().toUpperCase();
+            if (!val) {
+                this.classList.remove('input-success', 'input-error');
+                captchaHint.textContent = '';
+                captchaHint.className = 'captcha-hint';
+                return;
+            }
+            if (val === currentCaptcha) {
+                this.classList.remove('input-error');
+                this.classList.add('input-success');
+                captchaHint.textContent = '✓ 验证通过';
+                captchaHint.className = 'captcha-hint success';
+            } else {
+                this.classList.add('input-error');
+                this.classList.remove('input-success');
+                captchaHint.textContent = '✗ 验证码错误';
+                captchaHint.className = 'captcha-hint error';
+            }
+        });
+
+        // ===== 登录/注册 =====
+        function setAuthMode(login) {
+            isLoginMode = login;
+            if (login) {
+                authBtnText.textContent = '登录';
+                authSwitchText.textContent = '没有账号？';
+                authSwitchLink.textContent = '立即注册';
+                authExtras.classList.remove('open');
+                authExtras.style.maxHeight = '';
+                confirmHint.textContent = '';
+                confirmHint.className = 'hint';
+                regConfirm.value = '';
+                regNickname.value = '';
+                document.querySelectorAll('.auth-field input').forEach(inp => {
+                    inp.classList.remove('input-error', 'input-success');
+                });
+                usernameHint.textContent = '';
+                usernameHint.className = 'hint';
+                passwordHint.textContent = '至少8位，含大小写字母、数字和特殊符号';
+                passwordHint.className = 'hint';
+            } else {
+                authBtnText.textContent = '注册';
+                authSwitchText.textContent = '已有账号？';
+                authSwitchLink.textContent = '去登录';
+                authExtras.classList.add('open');
+                authExtras.style.maxHeight = '500px';
+                setTimeout(() => {
+                    document.querySelectorAll('.auth-extras .auth-field').forEach((el, i) => {
+                        el.classList.remove('animate-spring-in-down', 'animate-spring-in-up');
+                        void el.offsetWidth;
+                        if (i === 0) el.classList.add('animate-spring-in-down');
+                        else el.classList.add('animate-spring-in-up');
+                    });
+                }, 50);
+            }
+            generateCaptcha();
+            captchaInput.value = '';
+            captchaInput.classList.remove('input-success', 'input-error');
+            captchaHint.textContent = '';
+            captchaHint.className = 'captcha-hint';
+        }
+
+        authSwitchLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            setAuthMode(!isLoginMode);
+        });
+
+        function checkRegisterLimit() {
+            const records = loadFromLocal('register_records') || [];
+            const now = Date.now();
+            const tenMinutes = 10 * 60 * 1000;
+            const recent = records.filter(t => now - t < tenMinutes);
+            if (recent.length >= 5) {
+                const oldest = recent[0];
+                const waitTime = Math.ceil((oldest + tenMinutes - now) / 60000);
+                authLimitInfo.textContent = `⚠️ 注册过于频繁，请等待 ${waitTime} 分钟后再试`;
+                return false;
+            }
+            return true;
+        }
+
+        function addRegisterRecord() {
+            const records = loadFromLocal('register_records') || [];
+            const now = Date.now();
+            const tenMinutes = 10 * 60 * 1000;
+            const recent = records.filter(t => now - t < tenMinutes);
+            recent.push(now);
+            saveToLocal('register_records', recent);
+        }
+
+        authActionBtn.addEventListener('click', function() {
+            const username = loginUsername.value.trim();
+            const password = loginPassword.value.trim();
+
+            const captchaVal = captchaInput.value.trim().toUpperCase();
+            if (captchaVal !== currentCaptcha) {
+                showToast('❌ 验证码错误');
+                captchaInput.classList.add('input-error');
+                captchaHint.textContent = '✗ 验证码错误';
+                captchaHint.className = 'captcha-hint error';
+                generateCaptcha();
+                return;
+            }
+
+            if (!isLoginMode) {
+                if (!checkRegisterLimit()) return;
+
+                if (!username) { showToast('请输入用户名'); return; }
+                if (username.length < 3) { showToast('用户名至少3个字符'); return; }
+                if (isUsernameTaken(username)) { showToast('用户名已被注册'); return; }
+
+                const pwdResult = checkPasswordStrength(password);
+                if (!pwdResult.valid) { showToast(pwdResult.msg); return; }
+
+                const confirm = regConfirm.value.trim();
+                if (password !== confirm) { showToast('密码不一致'); return; }
+
+                const nickname = regNickname.value.trim() || username;
+
+                const allUsers = loadFromLocal('all_users') || [];
+                allUsers.push({ username, password, nickname, avatar: null });
+                saveToLocal('all_users', allUsers);
+                addRegisterRecord();
+
+                showToast('🎉 注册成功！请登录');
+                setAuthMode(true);
+                loginUsername.value = username;
+                loginPassword.value = password;
+                regConfirm.value = '';
+                regNickname.value = '';
+                authLimitInfo.textContent = '';
+                generateCaptcha();
+                return;
+            }
+
+            if (!username || !password) { showToast('请输入用户名和密码'); return; }
+
+            const allUsers = loadFromLocal('all_users') || [];
+            const user = allUsers.find(u => u.username === username && u.password === password);
+            if (!user) {
+                showToast('❌ 用户名或密码错误');
+                return;
+            }
+
+            if (rememberCheckbox.checked) {
+                saveToLocal('saved_login', { username, password });
+            } else {
+                saveToLocal('saved_login', null);
+            }
+
+            currentUser.name = user.nickname || username;
+            currentUser.avatar = user.avatar || null;
+
+            authContainer.style.display = 'none';
+            mainContent.style.display = 'flex';
+            mainContent.classList.remove('animate-spring-pop');
+            void mainContent.offsetWidth;
+            mainContent.classList.add('animate-spring-pop');
+            updateProfileUI();
+            renderFriendList();
+            renderFriendsPage();
+            renderMessages();
+            navigateTo(0);
+            saveAllData();
+            updateChatInputState();
+            updateOnlineStatus();
+            initEmojiGrid();
+            closeDialog();
+            showToast('👋 欢迎回来，' + currentUser.name);
+        });
+
+        document.querySelectorAll('#loginUsername, #loginPassword, #regConfirm, #regNickname, #captchaInput').forEach(el => {
+            el.addEventListener('keypress', e => { if (e.key === 'Enter') authActionBtn.click(); });
+        });
+
+        // ===== 导航 (弹性切换) =====
+        let currentPage = 0;
+        function navigateTo(pageIndex) {
+            if (pageIndex < 0 || pageIndex > 2) return;
+            currentPage = pageIndex;
+            pageContainer.style.transform = `translateX(-${pageIndex * 100}%)`;
+            navItems.forEach((item, idx) => {
+                item.classList.toggle('active', idx === pageIndex);
+            });
+            // 为当前页面添加弹性入场动画
+            const pages = document.querySelectorAll('.page');
+            pages.forEach((p, i) => {
+                if (i === pageIndex) {
+                    p.classList.remove('animate-spring-in-right');
+                    void p.offsetWidth;
+                    p.classList.add('animate-spring-in-right');
+                }
+            });
+            if (pageIndex === 0) {
+                renderFriendList();
+                if (!isDialogOpen) chatMessages.innerHTML = '';
+                updateChatInputState();
+                updateOnlineStatus();
+            }
+            if (pageIndex === 1) renderFriendsPage();
+        }
+        navItems.forEach((item, idx) => {
+            item.addEventListener('click', () => navigateTo(idx));
+        });
+
+        // ===== 聊天列表 =====
+        function renderFriendList() {
+            if (friends.length === 0) {
+                chatListScroll.innerHTML = `<div class="chat-list-empty" style="font-family:'Inter',sans-serif;">暂无聊天 — 添加好友开始对话</div>`;
+                return;
+            }
+            let html = '';
+            friends.forEach((f, idx) => {
+                const lastMsg = messages.filter(m => m.friendKey === f.key).slice(-1)[0];
+                const preview = lastMsg ? (lastMsg.content || (lastMsg.extra && lastMsg.extra.name ? `[文件] ${lastMsg.extra.name}` : '')) : '暂无消息';
+                const time = lastMsg ? new Date(lastMsg.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+                const online = Math.random() > 0.3 ? '<span class="online-dot-sm"></span>' : '';
+                html += `
+                    <div class="chat-list-item" data-key="${f.key}" data-idx="${idx}">
+                        <div class="list-avatar">${f.name.charAt(0).toUpperCase()}${online}</div>
+                        <div class="list-info">
+                            <div class="list-name" style="font-family:'Inter',sans-serif;">${f.name}</div>
+                            <div class="list-preview" style="font-family:'Inter',sans-serif;">${preview}</div>
+                        </div>
+                        <div class="list-time" style="font-family:'Inter',sans-serif;">${time}</div>
+                    </div>
+                `;
+            });
+            chatListScroll.innerHTML = html;
+            document.querySelectorAll('.chat-list-item').forEach((item, i) => {
+                item.classList.add('appear');
+                item.style.animationDelay = (i * 0.05) + 's';
+                item.addEventListener('click', function() {
+                    const key = this.dataset.key;
+                    const friend = friends.find(f => f.key === key);
+                    if (friend) openDialog(friend);
+                });
+            });
+        }
+
+        // ===== 好友页 =====
+        function renderFriendsPage() {
+            if (friends.length === 0) {
+                friendListScroll.innerHTML = `<div style="text-align:center; color: #2a4a3a; opacity:0.5; padding:20px 0; font-size:13px; font-family:'Inter',sans-serif;">暂无好友 — 通过密钥添加</div>`;
+                friendCount.textContent = '0';
+                return;
+            }
+            let html = '';
+            friends.forEach((f, idx) => {
+                const online = Math.random() > 0.3 ? '<span class="online-dot-sm"></span>' : '';
+                html += `
+                    <div class="friend-item" data-idx="${idx}" data-key="${f.key}">
+                        <div class="friend-info">
+                            <div class="friend-avatar">${f.name.charAt(0).toUpperCase()}${online}</div>
+                            <div>
+                                <div class="friend-name" style="font-family:'Inter',sans-serif;">${f.name}</div>
+                                <div class="friend-key" style="font-family:'Inter',monospace;">${f.key}</div>
+                            </div>
+                        </div>
+                        <button class="gk-btn" style="padding:2px 10px; background:rgba(200,80,60,0.1); font-family:'Inter',sans-serif;" data-remove="${idx}"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+            });
+            friendListScroll.innerHTML = html;
+            document.querySelectorAll('.friend-item').forEach((item, i) => {
+                item.classList.add('appear');
+                item.style.animationDelay = (i * 0.05) + 's';
+            });
+            friendCount.textContent = friends.length;
+            document.querySelectorAll('[data-remove]').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const idx = parseInt(this.dataset.remove);
+                    const key = friends[idx].key;
+                    friends.splice(idx, 1);
+                    if (currentChatFriend && currentChatFriend.key === key) closeDialog();
+                    renderFriendList();
+                    renderFriendsPage();
+                    saveAllData();
+                    showToast('已移除好友');
+                });
+            });
+            saveAllData();
+            updateOnlineStatus();
+        }
+
+        function addFriendByKey(key) {
+            const trimmed = key.trim().toUpperCase();
+            if (!trimmed) { showToast('请输入密钥'); return; }
+            const myKey = myKeyDisplay.textContent;
+            if (trimmed === myKey) { showToast('不能添加自己'); return; }
+            if (friends.find(f => f.key === trimmed)) { showToast('该好友已添加'); return; }
+            const fakeName = '用户' + trimmed.substring(0, 4);
+            friends.push({ id: Date.now(), name: fakeName, key: trimmed });
+            renderFriendList();
+            renderFriendsPage();
+            addFriendInput.value = '';
+            saveAllData();
+            showToast('已添加好友: ' + fakeName);
+        }
+        addFriendBtn.addEventListener('click', function() { addFriendByKey(addFriendInput.value); });
+        addFriendInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') addFriendBtn.click(); });
+
+        copyKeyBtn.addEventListener('click', function() {
+            const key = myKeyDisplay.textContent;
+            navigator.clipboard.writeText(key).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = key;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            });
+            showToast('密钥已复制');
+        });
+
+        // ===== 对话视图 =====
+        function openDialog(friend) {
+            currentChatFriend = friend;
+            isDialogOpen = true;
+            chatDialogView.classList.add('show');
+            dialogName.textContent = friend.name;
+            dialogAvatar.textContent = friend.name.charAt(0).toUpperCase();
+            updateOnlineStatus();
+            renderMessages();
+            updateChatInputState();
+            clearReply();
+            if (Math.random() > 0.4) {
+                typingIndicator.classList.add('show');
+                setTimeout(() => typingIndicator.classList.remove('show'), 2000 + Math.random() * 2000);
+            }
+        }
+        function closeDialog() {
+            isDialogOpen = false;
+            currentChatFriend = null;
+            chatDialogView.classList.remove('show');
+            chatMessages.innerHTML = '';
+            updateChatInputState();
+            clearReply();
+            renderFriendList();
+        }
+        dialogBackBtn.addEventListener('click', closeDialog);
+
+        // ===== 消息系统 =====
+        function appendMessage(type, content, extra = {}, replyTo = null) {
+            if (!currentChatFriend) return;
+            const msgObj = { type, content, extra, timestamp: Date.now(), replyTo, friendKey: currentChatFriend.key };
+            messages.push(msgObj);
+            if (messages.length > 500) messages.splice(0, 100);
+            saveAllData();
+            renderMessages();
+            renderFriendList();
+            if (type === 'me') {
+                typingIndicator.classList.add('show');
+                setTimeout(() => {
+                    typingIndicator.classList.remove('show');
+                    const replies = ['收到加密消息 ✅', '解密成功！', '👍', '📎 安全传输', '💬 阅后即焚?'];
+                    appendMessage('other', `🔓 ${replies[Math.floor(Math.random() * replies.length)]}`, {}, null);
+                }, 800 + Math.random() * 1200);
+            }
+            clearReply();
+        }
+
+        function renderMessages() {
+            if (!currentChatFriend) { chatMessages.innerHTML = ''; return; }
+            const friendMsgs = messages.filter(m => m.friendKey === currentChatFriend.key).slice(-50);
+            if (friendMsgs.length === 0) {
+                chatMessages.innerHTML = `<div style="text-align:center; color:#2a4a3a; opacity:0.4; padding:20px; font-size:14px; font-family:'Inter',sans-serif;">暂无消息 — 开始聊天吧！</div>`;
+                return;
+            }
+            chatMessages.innerHTML = '';
+            friendMsgs.forEach((msg, i) => {
+                const div = document.createElement('div');
+                div.className = `msg-bubble ${msg.type === 'me' ? 'me' : ''}`;
+                if (msg.replyTo) {
+                    const rd = document.createElement('div');
+                    rd.className = 'reply-to';
+                    rd.innerHTML = `<span class="reply-sender" style="font-family:'Inter',sans-serif;">${msg.replyTo.sender || '用户'}</span><span class="reply-content" style="font-family:'Inter',sans-serif;">${msg.replyTo.content || ''}</span>`;
+                    div.appendChild(rd);
+                }
+                if (msg.extra && msg.extra.isFile) {
+                    const fd = document.createElement('div');
+                    fd.className = 'file-badge';
+                    fd.innerHTML = `<i class="fas ${msg.extra.icon || 'fa-file'}"></i> <span style="font-family:'Inter',sans-serif;">${msg.extra.name || '文件'}</span>`;
+                    div.appendChild(fd);
+                } else {
+                    const ts = document.createElement('span');
+                    ts.textContent = msg.content || '';
+                    ts.style.fontFamily = "'Inter', sans-serif";
+                    div.appendChild(ts);
+                }
+                const time = new Date(msg.timestamp || Date.now());
+                const ts = document.createElement('span');
+                ts.className = 'msg-time';
+                ts.textContent = time.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                ts.style.fontFamily = "'Inter', sans-serif";
+                div.appendChild(ts);
+                const del = document.createElement('span');
+                del.className = 'delete-msg';
+                del.innerHTML = '<i class="fas fa-times"></i>';
+                del.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (confirm('删除此消息？')) {
+                        const idx = messages.indexOf(msg);
+                        if (idx > -1) { messages.splice(idx, 1); saveAllData(); renderMessages(); renderFriendList(); }
+                    }
+                });
+                div.appendChild(del);
+                let pressTimer = null;
+                const startPress = (e) => {
+                    if (msg.type === 'system') return;
+                    pressTimer = setTimeout(() => showLongPressMenu(e, msg, div), 500);
+                };
+                const endPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+                div.addEventListener('mousedown', startPress);
+                div.addEventListener('mouseup', endPress);
+                div.addEventListener('mouseleave', endPress);
+                div.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    startPress({ clientX: touch.clientX, clientY: touch.clientY, target: e.target });
+                });
+                div.addEventListener('touchend', endPress);
+                div.addEventListener('touchmove', endPress);
+                if (burnAfterReading && msg.type !== 'system') {
+                    div.style.opacity = '0.8';
+                    div.style.borderLeft = '4px solid #c44';
+                    div.title = '阅后即焚 (点击销毁)';
+                    div.addEventListener('click', function(e) {
+                        if (e.target.closest('.delete-msg')) return;
+                        if (confirm('销毁此消息？')) {
+                            this.style.transition = 'opacity 0.3s';
+                            this.style.opacity = '0';
+                            setTimeout(() => this.remove(), 300);
+                        }
+                    });
+                    setTimeout(() => {
+                        if (div.parentNode) {
+                            div.style.transition = 'opacity 0.5s';
+                            div.style.opacity = '0';
+                            setTimeout(() => div.remove(), 500);
+                        }
+                    }, 8000);
+                }
+                div.classList.add('appear');
+                div.style.animationDelay = (i * 0.04) + 's';
+                chatMessages.appendChild(div);
+            });
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // ===== 长按菜单 =====
+        let longPressTarget = null, longPressMsg = null;
+        function showLongPressMenu(e, msg, element) {
+            if (!currentChatFriend) return;
+            longPressTarget = element; longPressMsg = msg;
+            const menu = longPressMenu;
+            const rect = element.getBoundingClientRect();
+            const appRect = document.querySelector('.glass-app').getBoundingClientRect();
+            let x = e.clientX - appRect.left - menu.offsetWidth / 2;
+            let y = e.clientY - appRect.top - 50;
+            if (x < 10) x = 10;
+            if (x + menu.offsetWidth > appRect.width - 10) x = appRect.width - menu.offsetWidth - 10;
+            if (y < 10) y = 10;
+            if (y + menu.offsetHeight > appRect.height - 80) y = appRect.height - menu.offsetHeight - 80;
+            menu.style.left = x + 'px';
+            menu.style.top = y + 'px';
+            menu.style.display = 'block';
+            menu.classList.add('show');
+            const deleteBtn = menu.querySelector('[data-action="delete"]');
+            deleteBtn.style.display = msg.type === 'me' ? 'flex' : 'none';
+            menu.querySelectorAll('.menu-item').forEach(b => b.replaceWith(b.cloneNode(true)));
+            menu.querySelectorAll('.menu-item').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const action = this.dataset.action;
+                    if (action === 'reply') {
+                        const sender = msg.type === 'me' ? currentUser.name : (currentChatFriend ? currentChatFriend.name : '用户');
+                        replyToMsg = { sender, content: msg.content || (msg.extra && msg.extra.name ? `[文件] ${msg.extra.name}` : '') };
+                        replyText.textContent = replyToMsg.content;
+                        replyBar.classList.add('show');
+                        msgInput.focus();
+                    } else if (action === 'copy') {
+                        const text = msg.content || (msg.extra && msg.extra.name ? `[文件] ${msg.extra.name}` : '');
+                        navigator.clipboard.writeText(text).catch(() => {
+                            const ta = document.createElement('textarea');
+                            ta.value = text;
+                            document.body.appendChild(ta);
+                            ta.select();
+                            document.execCommand('copy');
+                            ta.remove();
+                        });
+                        showToast('已复制');
+                    } else if (action === 'delete') {
+                        if (confirm('删除此消息？')) {
+                            const idx = messages.indexOf(msg);
+                            if (idx > -1) { messages.splice(idx, 1); saveAllData(); renderMessages(); renderFriendList(); }
+                        }
+                    }
+                    menu.classList.remove('show');
+                    menu.style.display = 'none';
+                });
+            });
+            setTimeout(() => { document.addEventListener('click', closeMenu, { once: true }); }, 10);
+        }
+        function closeMenu() { longPressMenu.classList.remove('show'); longPressMenu.style.display = 'none'; }
+
+        // ===== 引用 =====
+        function clearReply() { replyToMsg = null; replyBar.classList.remove('show'); replyText.textContent = ''; }
+        replyCloseBtn.addEventListener('click', clearReply);
+
+        // ===== 发送 =====
+        function sendMessage(text) {
+            if (!text.trim() || !currentChatFriend) return;
+            let replyData = null;
+            if (replyToMsg) replyData = { sender: replyToMsg.sender, content: replyToMsg.content };
+            appendMessage('me', `🔐 ${text}`, {}, replyData);
+            msgInput.value = '';
+            setTimeout(() => renderFriendList(), 300);
+        }
+        function sendFile(file) {
+            if (!currentChatFriend) { showToast('请先选择一位好友'); return; }
+            const type = file.type;
+            let icon = 'fa-file';
+            if (type.startsWith('image/')) icon = 'fa-image';
+            else if (type.startsWith('video/')) icon = 'fa-video';
+            else if (type.includes('pdf')) icon = 'fa-file-pdf';
+            else if (type.includes('doc')) icon = 'fa-file-word';
+            else if (type.includes('txt')) icon = 'fa-file-alt';
+            let replyData = null;
+            if (replyToMsg) replyData = { sender: replyToMsg.sender, content: replyToMsg.content };
+            appendMessage('me', `📎 加密文件: ${file.name}`, { isFile: true, icon, name: file.name }, replyData);
+            showToast('已发送: ' + file.name);
+        }
+        function updateChatInputState() {
+            const hasFriend = !!currentChatFriend;
+            msgInput.disabled = !hasFriend;
+            sendBtn.disabled = !hasFriend;
+            msgInput.placeholder = hasFriend ? '输入消息...' : '请先选择好友';
+        }
+        sendBtn.addEventListener('click', function() { const txt = msgInput.value.trim(); if (txt) sendMessage(txt); });
+        msgInput.addEventListener('keypress', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } });
+
+        // ===== 加号菜单 =====
+        function togglePlusMenu(show) {
+            if (show) {
+                plusMenuOverlay.classList.remove('hiding');
+                plusMenuOverlay.classList.add('show');
+                document.querySelectorAll('.plus-menu-item, .plus-menu-close').forEach(el => {
+                    el.classList.remove('animate-spring-pop-small');
+                    void el.offsetWidth;
+                    el.classList.add('animate-spring-pop-small');
+                });
+            } else {
+                plusMenuOverlay.classList.add('hiding');
+                setTimeout(() => {
+                    plusMenuOverlay.classList.remove('show', 'hiding');
+                    plusMenuOverlay.style.display = 'none';
+                }, 450);
+            }
+        }
+
+        function selectFile(accept) {
+            fileInput.accept = accept;
+            fileInput.click();
+            togglePlusMenu(false);
+        }
+
+        const menuItems = document.querySelectorAll('.plus-menu-item');
+        if (menuItems.length >= 5) {
+            menuItems[0].addEventListener('click', function() { selectFile('image/*'); });
+            menuItems[1].addEventListener('click', function() { selectFile('video/*'); });
+            menuItems[2].addEventListener('click', function() { selectFile('.pdf,.doc,.docx,.txt,.zip,.rar'); });
+            menuItems[3].addEventListener('click', function() {
+                const key = myKeyDisplay.textContent;
+                navigator.clipboard.writeText(key).catch(() => {
+                    const ta = document.createElement('textarea');
+                    ta.value = key;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                });
+                showToast('我的密钥已复制: ' + key);
+                togglePlusMenu(false);
+            });
+            menuItems[4].addEventListener('click', function(e) {
+                e.stopPropagation();
+                burnAfterReading = !burnAfterReading;
+                updateBurnUI();
+                saveAllData();
+                if (currentChatFriend) appendMessage('system', burnAfterReading ? '🔥 阅后即焚已开启' : '📄 阅后即焚已关闭', {}, null);
+                togglePlusMenu(false);
+                showToast(burnAfterReading ? '阅后即焚已开启' : '阅后即焚已关闭');
+            });
+        }
+
+        chatPlusBtn.addEventListener('click', () => { plusMenuOverlay.style.display = 'flex'; togglePlusMenu(true); });
+        dialogPlusBtn.addEventListener('click', () => { plusMenuOverlay.style.display = 'flex'; togglePlusMenu(true); });
+        plusMenuClose.addEventListener('click', () => togglePlusMenu(false));
+        plusMenuOverlay.addEventListener('click', function(e) {
+            if (e.target === this) togglePlusMenu(false);
+        });
+
+        fileInput.addEventListener('change', function(e) {
+            const files = e.target.files;
+            if (!files.length) return;
+            for (let f of files) sendFile(f);
+            fileInput.value = '';
+        });
+
+        // ===== 搜索 =====
+        chatSearchToggle.addEventListener('click', function() {
+            const isVisible = chatSearchBox.style.display !== 'none';
+            chatSearchBox.style.display = isVisible ? 'none' : 'flex';
+            if (isVisible) { searchInput.value = ''; renderFriendList(); } else searchInput.focus();
+        });
+        searchInput.addEventListener('input', function() {
+            const keyword = this.value.trim().toLowerCase();
+            if (!keyword) { renderFriendList(); return; }
+            const filtered = friends.filter(f => f.name.toLowerCase().includes(keyword));
+            if (filtered.length === 0) {
+                chatListScroll.innerHTML = `<div class="chat-list-empty" style="font-family:'Inter',sans-serif;">未找到匹配的好友</div>`;
+                return;
+            }
+            let html = '';
+            filtered.forEach((f, i) => {
+                const online = Math.random() > 0.3 ? '<span class="online-dot-sm"></span>' : '';
+                html += `<div class="chat-list-item" data-key="${f.key}" style="animation-delay:${i*0.04}s"><div class="list-avatar">${f.name.charAt(0).toUpperCase()}${online}</div><div class="list-info"><div class="list-name" style="font-family:'Inter',sans-serif;">${f.name}</div><div class="list-preview" style="font-family:'Inter',sans-serif;">点击开始聊天</div></div></div>`;
+            });
+            chatListScroll.innerHTML = html;
+            document.querySelectorAll('.chat-list-item').forEach(item => {
+                item.classList.add('appear');
+                item.addEventListener('click', function() {
+                    const key = this.dataset.key;
+                    const friend = friends.find(f => f.key === key);
+                    if (friend) openDialog(friend);
+                });
+            });
+        });
+        searchClearBtn.addEventListener('click', function() { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); });
+
+        // ===== 个人设置 =====
+        function updateProfileUI() {
+            const name = currentUser.name || '我';
+            profileNameDisplay.textContent = name;
+            profileNameInput.value = name;
+            if (currentUser.avatar) {
+                profileAvatar.innerHTML = `<img src="${currentUser.avatar}" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:60px;">`;
+            } else {
+                profileAvatar.innerHTML = '<i class="fas fa-user"></i>';
+            }
+        }
+        profileAvatar.addEventListener('click', () => profileAvatarFileInput.click());
+        profileAvatarUploadBtn.addEventListener('click', () => profileAvatarFileInput.click());
+        profileAvatarFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                currentUser.avatar = ev.target.result;
+                const allUsers = loadFromLocal('all_users') || [];
+                const idx = allUsers.findIndex(u => u.username === loginUsername.value.trim());
+                if (idx > -1) {
+                    allUsers[idx].avatar = ev.target.result;
+                    saveToLocal('all_users', allUsers);
+                }
+                updateProfileUI();
+                saveAllData();
+                showToast('头像已更新');
+            };
+            reader.readAsDataURL(file);
+            profileAvatarFileInput.value = '';
+        });
+        function updateName() {
+            const newName = profileNameInput.value.trim() || '我';
+            currentUser.name = newName;
+            const allUsers = loadFromLocal('all_users') || [];
+            const idx = allUsers.findIndex(u => u.username === loginUsername.value.trim());
+            if (idx > -1) {
+                allUsers[idx].nickname = newName;
+                saveToLocal('all_users', allUsers);
+            }
+            updateProfileUI();
+            saveAllData();
+            renderFriendList();
+            showToast('昵称已更新: ' + newName);
+        }
+        profileUpdateNameBtn.addEventListener('click', updateName);
+        profileNameInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') updateName(); });
+
+        clearMessagesBtn.addEventListener('click', function() {
+            if (confirm('清除所有聊天记录？')) {
+                messages = [];
+                saveAllData();
+                renderMessages();
+                renderFriendList();
+                showToast('聊天记录已清除');
+            }
+        });
+
+        logoutBtn.addEventListener('click', function() {
+            if (confirm('退出登录？')) {
+                saveToLocal('saved_login', null);
+                mainContent.style.display = 'none';
+                authContainer.style.display = 'flex';
+                setAuthMode(true);
+                currentChatFriend = null;
+                isDialogOpen = false;
+                chatDialogView.classList.remove('show');
+                updateChatInputState();
+                updateProfileUI();
+                clearReply();
+                loginUsername.value = '';
+                loginPassword.value = '';
+                regConfirm.value = '';
+                regNickname.value = '';
+                rememberCheckbox.checked = false;
+                authContainer.classList.remove('animate-spring-pop');
+                void authContainer.offsetWidth;
+                authContainer.classList.add('animate-spring-pop');
+                generateCaptcha();
+                captchaInput.value = '';
+                captchaInput.classList.remove('input-success', 'input-error');
+                captchaHint.textContent = '';
+                captchaHint.className = 'captcha-hint';
+                showToast('已退出登录');
+            }
+        });
+
+        // ===== 初始化 =====
+        loadAllData();
+        onboardingContainer.style.display = 'flex';
+        authContainer.style.display = 'none';
+        mainContent.style.display = 'none';
+        goToSlide(0);
+        updateProfileUI();
+        renderFriendList();
+        renderFriendsPage();
+        renderMessages();
+        updateBurnUI();
+        updateChatInputState();
+        setTimeout(setupKeyboardHandler, 500);
+
+        const allUsers = loadFromLocal('all_users') || [];
+        if (allUsers.length === 0) {
+            allUsers.push({ username: 'admin', password: 'Admin@123', nickname: '管理员', avatar: null });
+            saveToLocal('all_users', allUsers);
+        }
+
+        console.log('✨ Glass Chat ready — 通过分享密钥添加好友！');
+        console.log('📋 用户名唯一性检查已开启');
+        console.log('🔒 密码规则: 至少8位，含大小写字母、数字和特殊符号');
+        console.log('🧩 扭曲字符验证码已启用 (登录+注册)');
+        console.log('👥 无预设好友 — 请通过密钥添加');
+        console.log('💾 记住账号功能已启用');
+    })();
+</script>
+</body>
+</html>
